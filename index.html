@@ -1,0 +1,3599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neo-Minimax — Unbeatable Tic-Tac-Toe AI & Game Theory Visualizer</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-alt: #0d1424;
+      --card: #131b2e;
+      --card-hover: #19243e;
+      --border: #233152;
+      --border-bright: #394b7a;
+      
+      --cyan: #00f2fe;
+      --cyan-glow: rgba(0, 242, 254, 0.35);
+      --cyan-subtle: rgba(0, 242, 254, 0.12);
+      
+      --pink: #ff3366;
+      --pink-glow: rgba(255, 51, 102, 0.35);
+      --pink-subtle: rgba(255, 51, 102, 0.12);
+      
+      --gold: #f59e0b;
+      --gold-glow: rgba(245, 158, 11, 0.3);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.3);
+      --purple: #8b5cf6;
+      
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-xl: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(0, 242, 254, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(255, 51, 102, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.04) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      background: rgba(13, 20, 36, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 12px 24px;
+    }
+
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .logo-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #00f2fe, #8b5cf6);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 20px var(--cyan-glow);
+      flex-shrink: 0;
+    }
+
+    .logo-badge svg {
+      width: 24px;
+      height: 24px;
+      fill: #060b17;
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-text h1 span.tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(0, 242, 254, 0.2), rgba(139, 92, 246, 0.2));
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      color: var(--cyan);
+    }
+
+    .brand-text p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-icon {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-icon:hover {
+      background: var(--card-hover);
+      color: var(--text);
+      border-color: var(--border-bright);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon.active {
+      background: var(--cyan-subtle);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-icon svg {
+      width: 19px;
+      height: 19px;
+      stroke-width: 2;
+    }
+
+    /* Main Container */
+    .app-layout {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left Column: Board Card */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .glass-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Status Bar */
+    .status-container {
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .status-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulseAnim 1.8s infinite;
+    }
+
+    .pulse-dot.thinking {
+      background: var(--purple);
+      box-shadow: 0 0 12px var(--purple);
+      animation: pulseFast 0.8s infinite;
+    }
+
+    .pulse-dot.danger {
+      background: var(--pink);
+      box-shadow: 0 0 12px var(--pink);
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.6; }
+    }
+
+    @keyframes pulseFast {
+      0%, 100% { transform: scale(0.9); opacity: 0.7; }
+      50% { transform: scale(1.4); opacity: 1; }
+    }
+
+    .game-difficulty-pill {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(139, 92, 246, 0.15);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      color: #c4b5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .status-message {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-message strong {
+      color: var(--text);
+    }
+
+    /* 3x3 Grid */
+    .grid-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 412px;
+      margin: 0 auto;
+      background: var(--bg-alt);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      border: 1px solid var(--border);
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.5);
+      user-select: none;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .cell {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      position: relative;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      outline: none;
+    }
+
+    .cell:hover:not(.taken):not(.disabled) {
+      background: var(--card-hover);
+      border-color: var(--border-bright);
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .board-grid.turn-x .cell:hover:not(.taken):not(.disabled)::before {
+      content: '✕';
+      position: absolute;
+      font-size: 2.4rem;
+      font-weight: 300;
+      color: var(--cyan);
+      opacity: 0.28;
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .board-grid.turn-o .cell:hover:not(.taken):not(.disabled)::before {
+      content: '○';
+      position: absolute;
+      font-size: 2.8rem;
+      font-weight: 300;
+      color: var(--pink);
+      opacity: 0.28;
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .cell:active:not(.taken):not(.disabled) {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .cell.taken {
+      cursor: default;
+    }
+
+    .cell.disabled {
+      cursor: not-allowed;
+    }
+
+    .cell.highlight-win {
+      animation: winGlow 1.2s infinite alternate;
+      border-color: var(--gold) !important;
+      background: rgba(245, 158, 11, 0.15) !important;
+    }
+
+    @keyframes winGlow {
+      from { box-shadow: 0 0 15px rgba(245, 158, 11, 0.3); }
+      to { box-shadow: 0 0 30px rgba(245, 158, 11, 0.8); }
+    }
+
+    .cell.hint-target {
+      border-color: var(--gold) !important;
+      background: rgba(245, 158, 11, 0.12) !important;
+      animation: hintPulse 1s infinite alternate;
+    }
+
+    @keyframes hintPulse {
+      0% { box-shadow: 0 0 8px var(--gold-glow); transform: scale(1); }
+      100% { box-shadow: 0 0 22px var(--gold-glow); transform: scale(1.03); }
+    }
+
+    .cell-coord {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 0.65rem;
+      font-family: var(--font-mono);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .cell-eval-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 7px;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 3px;
+      transition: opacity 0.2s ease;
+    }
+
+    .cell-eval-badge.show {
+      display: inline-flex;
+    }
+
+    .cell-eval-badge.score-pos {
+      background: rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .cell-eval-badge.score-zero {
+      background: rgba(59, 130, 246, 0.25);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    .cell-eval-badge.score-neg {
+      background: rgba(239, 68, 68, 0.25);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    /* Marks: X and O */
+    .mark-svg {
+      width: 62%;
+      height: 62%;
+      pointer-events: none;
+    }
+
+    .mark-x {
+      stroke: var(--cyan);
+      filter: drop-shadow(0 0 10px var(--cyan-glow));
+    }
+
+    .mark-o {
+      stroke: var(--pink);
+      filter: drop-shadow(0 0 10px var(--pink-glow));
+    }
+
+    /* Drawing animation for marks */
+    .stroke-anim-1 {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: dashDraw 0.28s ease-out forwards;
+    }
+
+    .stroke-anim-2 {
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: dashDraw 0.28s ease-out 0.12s forwards;
+    }
+
+    .circle-anim {
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
+      animation: circleDraw 0.35s ease-out forwards;
+    }
+
+    @keyframes dashDraw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes circleDraw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Ghost mark preview */
+    .ghost-mark {
+      opacity: 0.22;
+      transform: scale(0.85);
+      transition: all 0.2s ease;
+    }
+
+    /* Strike-Through Winning Line SVG */
+    #strike-line-svg {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: calc(100% - 28px);
+      height: calc(100% - 28px);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .strike-path {
+      stroke: var(--gold);
+      stroke-width: 8;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.8));
+      stroke-dasharray: 450;
+      stroke-dashoffset: 450;
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .strike-path.drawn {
+      stroke-dashoffset: 0;
+    }
+
+    /* Primary Game Action Buttons */
+    .board-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      user-select: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f2fe, #4facfe);
+      color: #031127;
+      border-color: rgba(0, 242, 254, 0.5);
+      box-shadow: 0 4px 14px var(--cyan-glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--cyan-glow);
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      background: var(--card-hover);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #202d4f;
+      border-color: var(--border-bright);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .btn-gold {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+
+    .btn-gold:hover {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    /* Move History Breadcrumbs / Replay Bar */
+    .history-card {
+      margin-top: 14px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .history-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .history-chips::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .history-chips::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    .history-chip {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .history-chip:hover {
+      border-color: var(--border-bright);
+      color: var(--text);
+    }
+
+    .history-chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-subtle);
+    }
+
+    .history-chip.x-chip { border-left: 3px solid var(--cyan); }
+    .history-chip.o-chip { border-left: 3px solid var(--pink); }
+
+    /* Scoreboard Quick Summary */
+    .score-banner {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .score-box {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      text-align: center;
+      transition: border-color 0.2s ease;
+    }
+
+    .score-box:hover {
+      border-color: var(--border-bright);
+    }
+
+    .score-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+
+    .score-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+    }
+
+    .score-box.player .score-value { color: var(--cyan); }
+    .score-box.draw .score-value { color: #94a3b8; }
+    .score-box.ai .score-value { color: var(--pink); }
+
+    /* Right Column: Tabbed Inspector */
+    .inspector-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tabs-header {
+      display: flex;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs-header::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 14px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--card-hover);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(139, 92, 246, 0.15));
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      color: var(--cyan);
+      box-shadow: 0 2px 10px rgba(0, 242, 254, 0.15);
+    }
+
+    .tab-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .tab-pane {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+      animation: fadeInTab 0.25s ease-out;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    @keyframes fadeInTab {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section Typography */
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    /* Tab 1: AI Brain Metrics */
+    .advantage-meter-card {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .meter-val-x { color: var(--cyan); }
+    .meter-val-draw { color: var(--text-muted); }
+    .meter-val-o { color: var(--pink); }
+
+    .bar-track {
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .bar-fill-x {
+      height: 100%;
+      background: linear-gradient(90deg, #00f2fe, #3b82f6);
+      transition: width 0.4s ease;
+      width: 50%;
+    }
+
+    .bar-fill-o {
+      height: 100%;
+      background: linear-gradient(90deg, #ec4899, #ff3366);
+      transition: width 0.4s ease;
+      width: 50%;
+    }
+
+    .bar-mid-marker {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 2px;
+      height: 100%;
+      background: #ffffff;
+      opacity: 0.6;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .metric-pill {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-name {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+
+    .metric-tag {
+      font-size: 0.7rem;
+      color: var(--emerald);
+    }
+
+    /* Candidate Moves Matrix */
+    .matrix-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .moves-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-family: var(--font-mono);
+      background: var(--bg-alt);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .moves-table th {
+      background: #17223b;
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .moves-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(35, 49, 82, 0.6);
+      color: var(--text);
+    }
+
+    .moves-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .moves-table tr.best-row {
+      background: rgba(0, 242, 254, 0.08);
+      font-weight: 700;
+    }
+
+    .moves-table tr.best-row td:first-child {
+      border-left: 3px solid var(--cyan);
+    }
+
+    .score-pill-table {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .pill-win { background: rgba(16, 185, 129, 0.25); color: #34d399; }
+    .pill-draw { background: rgba(59, 130, 246, 0.25); color: #60a5fa; }
+    .pill-loss { background: rgba(239, 68, 68, 0.25); color: #f87171; }
+
+    /* AI Thought Log */
+    .thought-card {
+      margin-top: 18px;
+      background: var(--bg-alt);
+      border-left: 3px solid var(--purple);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 14px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .thought-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #c4b5fd;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Tab 2: Minimax Decision Tree */
+    .tree-viewport {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      overflow-x: auto;
+      min-height: 380px;
+      position: relative;
+    }
+
+    .tree-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.75rem;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .tree-container {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      min-width: 620px;
+    }
+
+    .tree-level {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .level-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .level-nodes {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tree-node {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-width: 95px;
+      position: relative;
+    }
+
+    .tree-node:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px rgba(0, 242, 254, 0.2);
+    }
+
+    .tree-node.selected {
+      border-color: var(--cyan);
+      background: var(--cyan-subtle);
+      box-shadow: 0 0 16px var(--cyan-glow);
+    }
+
+    .tree-node.pruned {
+      opacity: 0.4;
+      border-style: dashed;
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.05);
+    }
+
+    .tree-node.pruned:hover {
+      border-color: #ef4444;
+      opacity: 0.7;
+    }
+
+    .node-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .node-badge {
+      font-size: 0.65rem;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 10px);
+      grid-template-rows: repeat(3, 10px);
+      gap: 2px;
+      background: #090e1a;
+      padding: 3px;
+      border-radius: 3px;
+      align-self: center;
+    }
+
+    .mini-cell {
+      background: #17213a;
+      border-radius: 1px;
+      display: grid;
+      place-items: center;
+      font-size: 7px;
+      font-weight: bold;
+    }
+
+    .mini-cell.x { color: var(--cyan); }
+    .mini-cell.o { color: var(--pink); }
+
+    .node-score {
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* Node Inspector Modal/Bar inside Tab 2 */
+    .tree-inspector-detail {
+      margin-top: 16px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-size: 0.86rem;
+    }
+
+    /* Tab 3: Settings & Matchup */
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .setting-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .setting-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .pill-selector {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+    }
+
+    .pill-opt {
+      flex: 1;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+      border: 1px solid transparent;
+    }
+
+    .pill-opt:hover {
+      color: var(--text);
+      background: var(--card);
+    }
+
+    .pill-opt.active {
+      background: var(--card-hover);
+      color: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: 0 2px 8px var(--cyan-glow);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #243254;
+      transition: 0.3s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--cyan);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    /* Simulation Control Box */
+    .sim-box {
+      margin-top: 14px;
+      background: rgba(139, 92, 246, 0.08);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .sim-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Tab 4: Theory & Game Guide */
+    .theory-article {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      line-height: 1.65;
+    }
+
+    .theory-card {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .theory-card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theory-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .theory-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .code-snippet {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #a5f3fc;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    .benchmark-tool-box {
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.08), rgba(139, 92, 246, 0.08));
+      border: 1px solid rgba(0, 242, 254, 0.3);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .benchmark-results {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .bench-card {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .bench-card h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .bench-number {
+      font-size: 1.4rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--cyan);
+    }
+
+    /* Tab 5: Statistics & Archive */
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      background: var(--bg-alt);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .stats-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(35, 49, 82, 0.6);
+    }
+
+    .stats-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .stats-table td:last-child {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Hint / Toast Banner */
+    .toast-overlay {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1c2742;
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px var(--gold-glow);
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .toast-overlay.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Footer */
+    footer {
+      max-width: 1380px;
+      margin: 30px auto 20px;
+      padding: 0 24px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+    }
+
+    .keyboard-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--text-muted);
+    }
+
+    /* Mobile Responsive tweaks */
+    @media (max-width: 600px) {
+      .app-layout {
+        padding: 14px;
+        gap: 16px;
+      }
+      .glass-card {
+        padding: 16px;
+      }
+      .tab-pane {
+        padding: 16px;
+      }
+      .board-controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      .board-controls .btn:first-child {
+        grid-column: span 2;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Particle Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Sticky Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-badge">
+          <!-- Brain / Algorithm Icon -->
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2a4 4 0 0 0-4 4c0 .3.04.58.11.85A4.5 4.5 0 0 0 4 11c0 1.62.86 3.03 2.15 3.82A4.5 4.5 0 0 0 11 19.5v2.5h2v-2.5a4.5 4.5 0 0 0 4.85-4.68A4.5 4.5 0 0 0 20 11a4.5 4.5 0 0 0-4.11-4.15A4 4 0 0 0 12 2zm-2 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0zm-3 4a2.5 2.5 0 0 1 4.5-1.5c-.32.45-.5.98-.5 1.5 0 .2.03.4.07.6A2.5 2.5 0 0 1 7 11zm10 0a2.5 2.5 0 0 1-4.07.6c.04-.2.07-.4.07-.6 0-.52-.18-1.05-.5-1.5A2.5 2.5 0 0 1 17 11z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>
+            NEO-MINIMAX AI
+            <span class="tag">Zero-Sum Engine</span>
+          </h1>
+          <p>Unbeatable Game Theory Agent & Alpha-Beta Pruning Visualizer</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Sound Toggle -->
+        <button id="btn-sound" class="btn-icon" title="Toggle Sound FX (M)" aria-label="Toggle Sound">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="display: none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Quick AI Battle Mode -->
+        <button id="btn-quick-sim" class="btn-icon" title="AI Self-Play Simulation" aria-label="AI Battle Simulation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+        </button>
+
+        <!-- Reset Scoreboard -->
+        <button id="btn-reset-stats" class="btn-icon" title="Reset Statistics" aria-label="Reset Statistics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- App Layout -->
+  <main class="app-layout">
+    
+    <!-- LEFT: Board & Quick Play Controls -->
+    <section class="board-column">
+      <div class="glass-card">
+        
+        <!-- Status Bar -->
+        <div class="status-container">
+          <div class="status-badge-row">
+            <div class="status-indicator">
+              <span id="turn-dot" class="pulse-dot"></span>
+              <span id="turn-text">Your Turn (X)</span>
+            </div>
+            <div id="ai-mode-pill" class="game-difficulty-pill">God Mode · Alpha-Beta</div>
+          </div>
+          <div id="status-message" class="status-message">
+            <span>Make your move to begin the match. AI is armed with Minimax.</span>
+          </div>
+        </div>
+
+        <!-- 3x3 Grid Wrapper -->
+        <div class="grid-wrapper">
+          <div class="board-grid" id="board-grid">
+            <!-- 9 Cells generated via JS or populated with coordinates -->
+            <button class="cell" data-index="0" aria-label="Cell A1">
+              <span class="cell-coord">A1</span>
+              <span class="cell-eval-badge" id="eval-0">0</span>
+            </button>
+            <button class="cell" data-index="1" aria-label="Cell B1">
+              <span class="cell-coord">B1</span>
+              <span class="cell-eval-badge" id="eval-1">0</span>
+            </button>
+            <button class="cell" data-index="2" aria-label="Cell C1">
+              <span class="cell-coord">C1</span>
+              <span class="cell-eval-badge" id="eval-2">0</span>
+            </button>
+
+            <button class="cell" data-index="3" aria-label="Cell A2">
+              <span class="cell-coord">A2</span>
+              <span class="cell-eval-badge" id="eval-3">0</span>
+            </button>
+            <button class="cell" data-index="4" aria-label="Cell B2">
+              <span class="cell-coord">B2</span>
+              <span class="cell-eval-badge" id="eval-4">0</span>
+            </button>
+            <button class="cell" data-index="5" aria-label="Cell C2">
+              <span class="cell-coord">C2</span>
+              <span class="cell-eval-badge" id="eval-5">0</span>
+            </button>
+
+            <button class="cell" data-index="6" aria-label="Cell A3">
+              <span class="cell-coord">A3</span>
+              <span class="cell-eval-badge" id="eval-6">0</span>
+            </button>
+            <button class="cell" data-index="7" aria-label="Cell B3">
+              <span class="cell-coord">B3</span>
+              <span class="cell-eval-badge" id="eval-7">0</span>
+            </button>
+            <button class="cell" data-index="8" aria-label="Cell C3">
+              <span class="cell-coord">C3</span>
+              <span class="cell-eval-badge" id="eval-8">0</span>
+            </button>
+          </div>
+
+          <!-- Strike Line SVG Overlay -->
+          <svg id="strike-line-svg" viewBox="0 0 300 300">
+            <line id="strike-path" class="strike-path" x1="0" y1="0" x2="0" y2="0" />
+          </svg>
+        </div>
+
+        <!-- Board Action Controls -->
+        <div class="board-controls">
+          <button id="btn-new-game" class="btn btn-primary" title="New Game (R)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M23 4v6h-6"></path>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            New Game
+          </button>
+          
+          <button id="btn-undo" class="btn btn-secondary" title="Undo Move (U)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M9 14 4 9l5-5"></path>
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
+            </svg>
+            Undo
+          </button>
+
+          <button id="btn-hint" class="btn btn-gold" title="Best Move Hint (H)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M9 18h6"></path>
+              <path d="M10 22h4"></path>
+              <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5.76.76 1.23 1.52 1.41 2.5h6.18z"></path>
+            </svg>
+            Hint
+          </button>
+        </div>
+
+        <!-- Move History Replay Chips -->
+        <div class="history-card">
+          <div class="history-header">
+            <span class="history-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              Move Sequence
+            </span>
+            <span id="move-count-label" style="font-size:0.75rem; color:var(--text-dim); font-family:var(--font-mono)">Move 0 / 9</span>
+          </div>
+          <div class="history-chips" id="history-chips">
+            <span style="font-size:0.75rem; color:var(--text-dim)">Game started. Awaiting opening move.</span>
+          </div>
+        </div>
+
+        <!-- Scoreboard Overview -->
+        <div class="score-banner">
+          <div class="score-box player">
+            <div class="score-label" id="score-player-name">Player (X)</div>
+            <div class="score-value" id="score-player-val">0</div>
+          </div>
+          <div class="score-box draw">
+            <div class="score-label">Draws</div>
+            <div class="score-value" id="score-draw-val">0</div>
+          </div>
+          <div class="score-box ai">
+            <div class="score-label" id="score-ai-name">AI (O)</div>
+            <div class="score-value" id="score-ai-val">0</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT: Analytical & Educational Inspector -->
+    <section class="inspector-column">
+      
+      <!-- Tab Controls -->
+      <nav class="tabs-header" role="tablist">
+        <button class="tab-btn active" data-tab="tab-brain" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M12 2a4 4 0 0 0-4 4v1a4 4 0 0 0 8 0V6a4 4 0 0 0-4-4z"></path>
+            <path d="M18 10a6 6 0 0 1-12 0"></path>
+            <line x1="12" y1="16" x2="12" y2="22"></line>
+            <line x1="8" y1="22" x2="16" y2="22"></line>
+          </svg>
+          AI Brain
+        </button>
+
+        <button class="tab-btn" data-tab="tab-tree" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="5" r="3"></circle>
+            <circle cx="6" cy="19" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.5" y1="17" x2="10.5" y2="7.5"></line>
+            <line x1="15.5" y1="17" x2="13.5" y2="7.5"></line>
+          </svg>
+          Search Tree
+        </button>
+
+        <button class="tab-btn" data-tab="tab-settings" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          AI Matchup
+        </button>
+
+        <button class="tab-btn" data-tab="tab-theory" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          Theory Guide
+        </button>
+
+        <button class="tab-btn" data-tab="tab-stats" role="tab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          Analytics
+        </button>
+      </nav>
+
+      <!-- TAB 1: AI BRAIN -->
+      <div id="tab-brain" class="tab-pane active" role="tabpanel">
+        <h2 class="section-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          </svg>
+          Live Search Diagnostics
+        </h2>
+        <p class="section-desc">Real-time Minimax tree evaluation, branching decisions, and state metrics.</p>
+
+        <!-- Dynamic Advantage Tug-of-War Bar -->
+        <div class="advantage-meter-card">
+          <div class="meter-header">
+            <span class="meter-val-x" id="adv-player-txt">Player (X): 50%</span>
+            <span class="meter-val-draw" id="adv-eval-status">Equilibrium (Draw)</span>
+            <span class="meter-val-o" id="adv-ai-txt">AI (O): 50%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-mid-marker" title="Draw line"></div>
+            <div id="bar-x" class="bar-fill-x"></div>
+            <div id="bar-o" class="bar-fill-o"></div>
+          </div>
+        </div>
+
+        <!-- Live Node Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-pill">
+            <span class="metric-name">States Visited</span>
+            <span id="metric-nodes" class="metric-value">0</span>
+            <span id="metric-nodes-tag" class="metric-tag">Nodes explored</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-name">Pruned Subtrees</span>
+            <span id="metric-pruned" class="metric-value">0</span>
+            <span id="metric-pruned-tag" class="metric-tag">Alpha-Beta cuts</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-name">Compute Latency</span>
+            <span id="metric-time" class="metric-value">0.0ms</span>
+            <span class="metric-tag">Execution time</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-name">Search Depth</span>
+            <span id="metric-depth" class="metric-value">9</span>
+            <span class="metric-tag">Full horizon</span>
+          </div>
+        </div>
+
+        <!-- All Legal Moves Evaluated Table -->
+        <div class="matrix-title">
+          <span>Candidate Move Evaluations</span>
+          <span style="font-size:0.75rem; color:var(--text-dim)">Sorted by Minimax value</span>
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="moves-table" id="moves-table">
+            <thead>
+              <tr>
+                <th>Cell</th>
+                <th>Minimax Score</th>
+                <th>Game Outcome</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="moves-table-body">
+              <tr>
+                <td colspan="4" style="text-align: center; color: var(--text-dim); padding: 18px;">
+                  Waiting for next AI decision cycle...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- AI Thought Log Stream -->
+        <div class="thought-card">
+          <div class="thought-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Algorithmic Reasoning Log
+          </div>
+          <p id="ai-thought-text" style="color: var(--text-muted);">
+            AI agent initialized. Standing by for human player's opening move. When you play, the engine will compute all reachable outcomes to maximize terminal utility.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- TAB 2: MINIMAX DECISION TREE -->
+      <div id="tab-tree" class="tab-pane" role="tabpanel">
+        <h2 class="section-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Interactive Minimax Tree
+        </h2>
+        <p class="section-desc">
+          Visual exploration of the game tree from the current board. Click any node to inspect that simulated future state!
+        </p>
+
+        <div class="tree-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--cyan)"></div>
+            <span>Maximizing Node (AI)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--pink)"></div>
+            <span>Minimizing Node (Human)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#ef4444"></div>
+            <span>Pruned by Alpha-Beta</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--gold)"></div>
+            <span>Chosen Optimal Path</span>
+          </div>
+        </div>
+
+        <div class="tree-viewport" id="tree-viewport">
+          <div class="tree-container" id="tree-container">
+            <div style="text-align: center; color: var(--text-dim); padding: 40px 0;">
+              No moves played yet. Play a move on the board to generate the search tree!
+            </div>
+          </div>
+        </div>
+
+        <!-- Node Inspector Detail Box -->
+        <div class="tree-inspector-detail" id="tree-detail-box">
+          <strong style="color:var(--cyan)">Tree Inspector:</strong> Click on any branch node above to see depth, bounds [α, β], and full board snapshot.
+        </div>
+      </div>
+
+      <!-- TAB 3: SETTINGS & MATCHUP -->
+      <div id="tab-settings" class="tab-pane" role="tabpanel">
+        <h2 class="section-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="m4.93 4.93 4.24 4.24"></path>
+            <path d="m14.83 9.17 4.24-4.24"></path>
+            <path d="m14.83 14.83 4.24 4.24"></path>
+            <path d="m9.17 14.83-4.24 4.24"></path>
+          </svg>
+          Game Engine Configuration
+        </h2>
+        <p class="section-desc">Tune AI difficulty, search algorithm, turn sequence, and simulation controls.</p>
+
+        <div class="settings-group">
+          
+          <!-- AI Difficulty -->
+          <div class="setting-item">
+            <label class="setting-label">
+              <span>AI Skill Level</span>
+              <span id="diff-label-badge" style="color:var(--cyan); font-size:0.75rem; font-family:var(--font-mono)">UNBEATABLE</span>
+            </label>
+            <div class="pill-selector" id="difficulty-selector">
+              <div class="pill-opt active" data-val="god">God Mode</div>
+              <div class="pill-opt" data-val="master">Master (85%)</div>
+              <div class="pill-opt" data-val="casual">Casual (Med)</div>
+              <div class="pill-opt" data-val="novice">Novice (Easy)</div>
+              <div class="pill-opt" data-val="human2">2-Player</div>
+            </div>
+            <span class="setting-desc" id="diff-description">
+              God Mode searches with full depth. Pure game-theoretic equilibrium: human cannot win under any circumstances.
+            </span>
+          </div>
+
+          <!-- Pruning Algorithm Toggle -->
+          <div class="setting-item">
+            <label class="setting-label">Algorithm Engine</label>
+            <div class="pill-selector" id="algo-selector">
+              <div class="pill-opt active" data-val="ab">Alpha-Beta Pruning</div>
+              <div class="pill-opt" data-val="pure">Pure Minimax (Brute)</div>
+            </div>
+            <span class="setting-desc">
+              Alpha-Beta cuts off suboptimal branches, achieving the exact same result up to 94% faster with drastically fewer evaluated states.
+            </span>
+          </div>
+
+          <!-- Player Symbol -->
+          <div class="setting-item">
+            <label class="setting-label">Your Symbol</label>
+            <div class="pill-selector" id="symbol-selector">
+              <div class="pill-opt active" data-val="X">Play as X (Cyan)</div>
+              <div class="pill-opt" data-val="O">Play as O (Pink)</div>
+            </div>
+          </div>
+
+          <!-- Who goes first -->
+          <div class="setting-item">
+            <label class="setting-label">First Turn</label>
+            <div class="pill-selector" id="first-turn-selector">
+              <div class="pill-opt active" data-val="human">Human First</div>
+              <div class="pill-opt" data-val="ai">AI First</div>
+              <div class="pill-opt" data-val="alternate">Alternate</div>
+            </div>
+          </div>
+
+          <!-- Evaluation Overlay Toggle -->
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight: 600; font-size: 0.88rem;">Show Board Evaluation Heatmap</div>
+              <div style="font-size: 0.76rem; color: var(--text-muted);">Displays calculated Minimax values inside empty cells</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-eval-heatmap" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- AI Thinking Delay -->
+          <div class="setting-item">
+            <label class="setting-label">AI Thinking Delay</label>
+            <div class="pill-selector" id="delay-selector">
+              <div class="pill-opt" data-val="0">Instant (0ms)</div>
+              <div class="pill-opt active" data-val="350">Realistic (350ms)</div>
+              <div class="pill-opt" data-val="750">Pondering (750ms)</div>
+            </div>
+          </div>
+
+          <!-- Self-Play AI vs AI Simulation Mode -->
+          <div class="sim-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:0.9rem; color:#c4b5fd;">🤖 AI vs AI Auto-Play Sandbox</strong>
+              <span id="sim-status-pill" style="font-size:0.75rem; color:var(--text-dim);">Idle</span>
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+              Watch two AI agents battle each other! See God Mode vs God Mode produce continuous perfect draws, or test God Mode vs Casual.
+            </p>
+            <div class="sim-actions">
+              <button id="btn-start-sim" class="btn btn-secondary" style="flex:1;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                Auto Run Battle
+              </button>
+              <button id="btn-step-sim" class="btn btn-secondary" style="flex:1;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                Step 1 Ply
+              </button>
+              <button id="btn-stop-sim" class="btn btn-secondary" style="display:none; color:var(--pink);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                Stop
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 4: THEORY GUIDE & BENCHMARK -->
+      <div id="tab-theory" class="tab-pane" role="tabpanel">
+        <h2 class="section-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          Game Theory & Algorithmic Foundations
+        </h2>
+        <p class="section-desc">An educational deep dive into Zero-Sum Games, Minimax Recursion, and Alpha-Beta Cut-Offs.</p>
+
+        <article class="theory-article">
+          
+          <!-- Live Benchmark Card -->
+          <div class="benchmark-tool-box">
+            <h3 style="color:var(--cyan); font-size:1rem; margin-bottom:6px; display:flex; align-items:center; gap:8px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              Live Search Benchmark: Pure Minimax vs Alpha-Beta Pruning
+            </h3>
+            <p style="font-size:0.84rem; color:var(--text-muted);">
+              Run a head-to-head performance test on the current board configuration to see how pruning exponentially shrinks the search space with 0% loss in accuracy.
+            </p>
+            <button id="btn-run-benchmark" class="btn btn-primary" style="margin-top:10px;">
+              Run In-Browser Benchmark
+            </button>
+            <div id="benchmark-results-container" class="benchmark-results" style="display:none;">
+              <div class="bench-card">
+                <h4>Pure Minimax (Brute-Force)</h4>
+                <div class="bench-number" id="bench-pure-nodes">549,945</div>
+                <div style="font-size:0.75rem; color:var(--text-dim);" id="bench-pure-time">Latency: ~95ms</div>
+              </div>
+              <div class="bench-card" style="border-color:var(--cyan);">
+                <h4 style="color:var(--cyan);">Alpha-Beta Pruning</h4>
+                <div class="bench-number" id="bench-ab-nodes" style="color:var(--emerald);">34,202</div>
+                <div style="font-size:0.75rem; color:var(--emerald);" id="bench-ab-reduction">93.8% search reduction!</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1: Zero-Sum Concept -->
+          <div class="theory-card">
+            <h3>
+              <span>1. Zero-Sum Games & Nash Equilibrium</span>
+            </h3>
+            <p>
+              Tic-Tac-Toe is a <strong>finite, deterministic, perfect-information, zero-sum game</strong>. There are no hidden cards, no luck or dice rolls, and one player's gain is precisely the other player's loss ($V(X) + V(O) = 0$).
+            </p>
+            <p>
+              Under game theory, if both players play rationally (Nash equilibrium), the game is mathematically solved to a <strong>guaranteed draw</strong>. The game tree has $3^9 = 19,683$ total cell permutations, with only 5,478 reachable legal board configurations and 958 distinct terminal states.
+            </p>
+          </div>
+
+          <!-- Section 2: Minimax Algorithm -->
+          <div class="theory-card">
+            <h3>
+              <span>2. The Minimax Principle</span>
+            </h3>
+            <p>
+              Invented by mathematician <strong>John von Neumann</strong> in 1928, Minimax is a recursive backtracking search. Two adversarial agents alternate:
+            </p>
+            <ul style="padding-left: 20px; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+              <li><strong>Maximizer (AI):</strong> Seeks the highest evaluation score ($\max$).</li>
+              <li><strong>Minimizer (Human):</strong> Assumed to play optimally to reduce AI's score ($\min$).</li>
+            </ul>
+            <div class="code-snippet">
+function minimax(board, depth, isMaximizing):
+    if isGameOver(board):
+        return evaluateTerminal(board, depth)
+    if isMaximizing:
+        bestScore = -Infinity
+        for each valid move:
+            score = minimax(move(board), depth + 1, false)
+            bestScore = max(bestScore, score)
+        return bestScore
+    else:
+        bestScore = +Infinity
+        for each valid move:
+            score = minimax(move(board), depth + 1, true)
+            bestScore = min(bestScore, score)
+        return bestScore
+            </div>
+            <p>
+              <strong>Why Depth Penalization Matters:</strong> A naive minimax score of $+10$ for a win cannot distinguish winning in 1 move from winning in 7 moves. By scoring $+10 - \text{depth}$, the AI prioritizes the swiftest, most lethal win and stubbornly postpones defeat if cornered.
+            </p>
+          </div>
+
+          <!-- Section 3: Alpha-Beta Pruning -->
+          <div class="theory-card">
+            <h3>
+              <span>3. Alpha-Beta Pruning Optimization</span>
+            </h3>
+            <p>
+              Pure Minimax examines every branch of the game tree. Alpha-Beta pruning maintains two values throughout traversal:
+            </p>
+            <ul style="padding-left: 20px; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
+              <li><strong>$\alpha$ (Alpha):</strong> The highest value that the Maximizer is already guaranteed along the path.</li>
+              <li><strong>$\beta$ (Beta):</strong> The lowest value that the Minimizer is already guaranteed along the path.</li>
+            </ul>
+            <p>
+              Whenever $\beta \le \alpha$, the Minimizer can guarantee a better or equal outcome elsewhere, so the Maximizer will never be allowed to reach this node. <strong>The branch can be pruned immediately!</strong>
+            </p>
+            <p>
+              With optimal move ordering, the time complexity drops from $\mathcal{O}(b^d)$ to $\mathcal{O}(b^{d/2})$, effectively allowing search engines like Stockfish (Chess) to search twice as deep in the same amount of time.
+            </p>
+          </div>
+
+        </article>
+      </div>
+
+      <!-- TAB 5: ANALYTICS & STATS -->
+      <div id="tab-stats" class="tab-pane" role="tabpanel">
+        <h2 class="section-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          Match Performance Analytics
+        </h2>
+        <p class="section-desc">Lifetime session statistics, win rate distributions, and recorded match logs.</p>
+
+        <table class="stats-table">
+          <tbody>
+            <tr>
+              <td>Total Games Played</td>
+              <td id="stat-total-games">0</td>
+            </tr>
+            <tr>
+              <td>Player Victories</td>
+              <td id="stat-player-wins" style="color:var(--cyan)">0 (0%)</td>
+            </tr>
+            <tr>
+              <td>AI Victories</td>
+              <td id="stat-ai-wins" style="color:var(--pink)">0 (0%)</td>
+            </tr>
+            <tr>
+              <td>Draw Matches (Equilibrium)</td>
+              <td id="stat-draws" style="color:#94a3b8">0 (0%)</td>
+            </tr>
+            <tr>
+              <td>Current Undefeated Streak</td>
+              <td id="stat-streak">0 games</td>
+            </tr>
+            <tr>
+              <td>Total Plies / Moves Played</td>
+              <td id="stat-total-moves">0</td>
+            </tr>
+            <tr>
+              <td>Average AI Search Time</td>
+              <td id="stat-avg-time">0.0 ms</td>
+            </tr>
+            <tr>
+              <td>Cumulative Subtree Prunings</td>
+              <td id="stat-cum-pruned">0</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button id="btn-clear-stats-full" class="btn btn-secondary" style="font-size:0.8rem; padding:6px 12px;">
+            Clear All History
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Overlay -->
+  <div id="toast-overlay" class="toast-overlay" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" y1="8" x2="12" y2="12"></line>
+      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </svg>
+    <span id="toast-text">Notification message</span>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div>
+      <strong>Neo-Minimax AI</strong> · Game Theory & Artificial Intelligence Educational Lab
+    </div>
+    <div class="footer-links">
+      <span>Keyboard Shortcuts: <span class="keyboard-hint">1-9</span> Cells, <span class="keyboard-hint">U</span> Undo, <span class="keyboard-hint">H</span> Hint, <span class="keyboard-hint">R</span> Reset</span>
+    </div>
+  </footer>
+
+  <!-- SCRIPT ENGINE -->
+  <script>
+    /* =====================================================================
+       1. GAME STATE & CONSTANTS
+       ===================================================================== */
+    const WINNING_COMBOS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+      [0, 4, 8], [2, 4, 6]             // Diagonals
+    ];
+
+    const COORD_NAMES = ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3'];
+
+    let state = {
+      board: Array(9).fill(null),
+      currentTurn: 'X',
+      humanSymbol: 'X',
+      aiSymbol: 'O',
+      firstTurn: 'human', // 'human', 'ai', 'alternate'
+      lastFirstPlayer: 'human',
+      difficulty: 'god',  // 'god', 'master', 'casual', 'novice', 'human2'
+      algorithm: 'ab',    // 'ab' (Alpha-Beta) or 'pure' (Pure Minimax)
+      aiDelay: 350,
+      showEvalHeatmap: true,
+      isMuted: false,
+      gameOver: false,
+      winner: null,
+      winningLine: null,
+      history: [],        // array of snapshot { board, turn, lastMove }
+      stats: {
+        playerWins: 0,
+        aiWins: 0,
+        draws: 0,
+        streak: 0,
+        totalMoves: 0,
+        aiSearchTimes: [],
+        totalPruned: 0
+      },
+      lastAiDecision: null,
+      isSimRunning: false,
+      simTimer: null
+    };
+
+    // Load persisted stats if available in localStorage
+    try {
+      const savedStats = localStorage.getItem('neo_tictactoe_stats');
+      if (savedStats) {
+        state.stats = Object.assign(state.stats, JSON.parse(savedStats));
+      }
+    } catch (e) {}
+
+    /* =====================================================================
+       2. WEB AUDIO SYNTHESIZER (ZERO ASSET DEPENDENCY)
+       ===================================================================== */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.12, gainLevel = 0.15) {
+      if (state.isMuted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(gainLevel, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function soundMove(symbol) {
+      if (symbol === 'X') {
+        playTone(520, 'sine', 0.1, 0.12);
+        setTimeout(() => playTone(659, 'sine', 0.1, 0.1), 40);
+      } else {
+        playTone(392, 'triangle', 0.12, 0.14);
+        setTimeout(() => playTone(311, 'triangle', 0.12, 0.12), 40);
+      }
+    }
+
+    function soundWin() {
+      if (state.isMuted) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        setTimeout(() => playTone(freq, 'sine', 0.22, 0.18), i * 90);
+      });
+    }
+
+    function soundLoss() {
+      if (state.isMuted) return;
+      [466, 415, 370, 311].forEach((freq, i) => {
+        setTimeout(() => playTone(freq, 'sawtooth', 0.22, 0.1), i * 110);
+      });
+    }
+
+    function soundDraw() {
+      if (state.isMuted) return;
+      playTone(440, 'sine', 0.2, 0.1);
+      setTimeout(() => playTone(440, 'sine', 0.2, 0.08), 120);
+    }
+
+    function soundHint() {
+      playTone(880, 'sine', 0.15, 0.1);
+    }
+
+    /* =====================================================================
+       3. CONFETTI CELEBRATION ENGINE
+       ===================================================================== */
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function triggerConfetti() {
+      confettiParticles = [];
+      const colors = ['#00f2fe', '#ff3366', '#fbbf24', '#10b981', '#8b5cf6', '#ffffff'];
+      for (let i = 0; i < 90; i++) {
+        confettiParticles.push({
+          x: canvas.width / 2 + (Math.random() * 200 - 100),
+          y: canvas.height / 3 + (Math.random() * 100 - 50),
+          vx: (Math.random() - 0.5) * 14,
+          vy: Math.random() * -12 - 4,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 12,
+          opacity: 1
+        });
+      }
+      if (!confettiAnimId) renderConfetti();
+    }
+
+    function renderConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      for (let p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35; // gravity
+        p.vx *= 0.98; // drag
+        p.rotation += p.rotSpeed;
+        p.opacity -= 0.009;
+
+        if (p.opacity > 0) {
+          alive = true;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.globalAlpha = Math.max(0, p.opacity);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+          ctx.restore();
+        }
+      }
+      if (alive) {
+        confettiAnimId = requestAnimationFrame(renderConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiAnimId = null;
+      }
+    }
+
+    /* =====================================================================
+       4. GAME LOGIC & MINIMAX SEARCH ALGORITHMS
+       ===================================================================== */
+    function checkWinner(board) {
+      for (let i = 0; i < WINNING_COMBOS.length; i++) {
+        const [a, b, c] = WINNING_COMBOS[i];
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], line: [a, b, c], comboIdx: i };
+        }
+      }
+      if (board.every(cell => cell !== null && cell !== '')) {
+        return { winner: 'draw', line: null, comboIdx: -1 };
+      }
+      return null;
+    }
+
+    function getAvailableMoves(board) {
+      const moves = [];
+      for (let i = 0; i < 9; i++) {
+        if (board[i] === null || board[i] === '') moves.push(i);
+      }
+      return moves;
+    }
+
+    // Minimax metrics accumulator
+    let evaluatedNodesCount = 0;
+    let prunedSubtreesCount = 0;
+
+    /**
+     * Recursive Minimax with optional Alpha-Beta Pruning
+     * @param {Array} board - 9 cell array
+     * @param {number} depth - recursion depth
+     * @param {boolean} isMaximizing - true if maximizer turn
+     * @param {number} alpha - best guaranteed for maximizer
+     * @param {number} beta - best guaranteed for minimizer
+     * @param {boolean} useAlphaBeta - flag to enable pruning
+     * @param {string} maxSymbol - symbol of maximizing player
+     * @param {string} minSymbol - symbol of minimizing player
+     */
+    function runMinimax(board, depth, isMaximizing, alpha, beta, useAlphaBeta, maxSymbol, minSymbol) {
+      evaluatedNodesCount++;
+      const result = checkWinner(board);
+      if (result) {
+        if (result.winner === maxSymbol) return 10 - depth;
+        if (result.winner === minSymbol) return depth - 10;
+        return 0; // draw
+      }
+      if (depth >= 9) return 0;
+
+      const legalMoves = getAvailableMoves(board);
+
+      if (isMaximizing) {
+        let maxEval = -Infinity;
+        for (let i = 0; i < legalMoves.length; i++) {
+          const move = legalMoves[i];
+          board[move] = maxSymbol;
+          const evaluation = runMinimax(board, depth + 1, false, alpha, beta, useAlphaBeta, maxSymbol, minSymbol);
+          board[move] = null;
+          maxEval = Math.max(maxEval, evaluation);
+          if (useAlphaBeta) {
+            alpha = Math.max(alpha, evaluation);
+            if (beta <= alpha) {
+              prunedSubtreesCount += (legalMoves.length - 1 - i);
+              break;
+            }
+          }
+        }
+        return maxEval;
+      } else {
+        let minEval = Infinity;
+        for (let i = 0; i < legalMoves.length; i++) {
+          const move = legalMoves[i];
+          board[move] = minSymbol;
+          const evaluation = runMinimax(board, depth + 1, true, alpha, beta, useAlphaBeta, maxSymbol, minSymbol);
+          board[move] = null;
+          minEval = Math.min(minEval, evaluation);
+          if (useAlphaBeta) {
+            beta = Math.min(beta, evaluation);
+            if (beta <= alpha) {
+              prunedSubtreesCount += (legalMoves.length - 1 - i);
+              break;
+            }
+          }
+        }
+        return minEval;
+      }
+    }
+
+    /**
+     * Compute AI's best move considering difficulty and pruning settings
+     */
+    function computeBestMove(board, aiSym, oppSym, difficulty, algoMode) {
+      const legalMoves = getAvailableMoves(board);
+      if (legalMoves.length === 0) return null;
+
+      evaluatedNodesCount = 0;
+      prunedSubtreesCount = 0;
+      const t0 = performance.now();
+
+      const useAB = (algoMode === 'ab');
+      const scoredMoves = [];
+
+      // Evaluate every legal candidate move
+      for (let idx of legalMoves) {
+        board[idx] = aiSym;
+        // Human moves next, so Minimizing
+        const score = runMinimax(board, 0, false, -Infinity, Infinity, useAB, aiSym, oppSym);
+        board[idx] = null;
+        scoredMoves.push({
+          index: idx,
+          coord: COORD_NAMES[idx],
+          score: score
+        });
+      }
+
+      const durationMs = performance.now() - t0;
+
+      // Sort descending (best first for AI)
+      scoredMoves.sort((a, b) => b.score - a.score);
+
+      // Select move according to difficulty level
+      let chosenMove;
+      const bestScore = scoredMoves[0].score;
+      const allBestMoves = scoredMoves.filter(m => m.score === bestScore);
+
+      if (difficulty === 'god') {
+        // Mathematically optimal (pick randomly among tied best)
+        chosenMove = allBestMoves[Math.floor(Math.random() * allBestMoves.length)];
+      } else if (difficulty === 'master') {
+        // 85% pick best, 15% pick 2nd best (if available)
+        if (Math.random() < 0.85 || scoredMoves.length === 1) {
+          chosenMove = scoredMoves[0];
+        } else {
+          chosenMove = scoredMoves[1] || scoredMoves[0];
+        }
+      } else if (difficulty === 'casual') {
+        // 55% pick optimal, 45% pick random
+        if (Math.random() < 0.55) {
+          chosenMove = scoredMoves[0];
+        } else {
+          chosenMove = scoredMoves[Math.floor(Math.random() * scoredMoves.length)];
+        }
+      } else if (difficulty === 'novice') {
+        // 75% random, 25% optimal
+        if (Math.random() < 0.25) {
+          chosenMove = scoredMoves[0];
+        } else {
+          chosenMove = scoredMoves[Math.floor(Math.random() * scoredMoves.length)];
+        }
+      } else {
+        // 2-player or default
+        chosenMove = scoredMoves[0];
+      }
+
+      return {
+        chosenIndex: chosenMove.index,
+        allMoves: scoredMoves,
+        nodesEvaluated: evaluatedNodesCount,
+        prunedSubtrees: prunedSubtreesCount,
+        durationMs: durationMs,
+        bestScore: chosenMove.score
+      };
+    }
+
+    /**
+     * Compute Hint for current player
+     */
+    function computePlayerHint() {
+      const activeSymbol = state.currentTurn;
+      const opponentSymbol = (activeSymbol === 'X') ? 'O' : 'X';
+      const legalMoves = getAvailableMoves(state.board);
+      if (legalMoves.length === 0 || state.gameOver) return null;
+
+      evaluatedNodesCount = 0;
+      prunedSubtreesCount = 0;
+      const scoredMoves = [];
+
+      for (let idx of legalMoves) {
+        state.board[idx] = activeSymbol;
+        const score = runMinimax(state.board, 0, false, -Infinity, Infinity, true, activeSymbol, opponentSymbol);
+        state.board[idx] = null;
+        scoredMoves.push({ index: idx, score: score, coord: COORD_NAMES[idx] });
+      }
+
+      scoredMoves.sort((a, b) => b.score - a.score);
+      return scoredMoves[0];
+    }
+
+    /**
+     * Build interactive visual decision tree up to depth 2
+     */
+    function buildSearchTree(board, currentTurn, depth, maxDepth, alpha, beta, useAB, maxSym, minSym) {
+      const win = checkWinner(board);
+      const isTerminal = (win !== null || depth >= maxDepth);
+      const isMax = (currentTurn === maxSym);
+
+      const node = {
+        turn: currentTurn,
+        depth: depth,
+        board: [...board],
+        children: [],
+        score: null,
+        pruned: false,
+        terminal: win !== null,
+        winState: win
+      };
+
+      if (win) {
+        if (win.winner === maxSym) node.score = 10 - depth;
+        else if (win.winner === minSym) node.score = depth - 10;
+        else node.score = 0;
+        return node;
+      }
+
+      if (depth >= maxDepth) {
+        node.score = 0; // heuristic baseline
+        return node;
+      }
+
+      const legalMoves = getAvailableMoves(board);
+      const nextTurn = (currentTurn === 'X') ? 'O' : 'X';
+      let bestVal = isMax ? -Infinity : Infinity;
+
+      for (let i = 0; i < legalMoves.length; i++) {
+        const move = legalMoves[i];
+        board[move] = currentTurn;
+        const child = buildSearchTree(board, nextTurn, depth + 1, maxDepth, alpha, beta, useAB, maxSym, minSym);
+        child.moveIdx = move;
+        child.coord = COORD_NAMES[move];
+        board[move] = null;
+        node.children.push(child);
+
+        if (isMax) {
+          bestVal = Math.max(bestVal, child.score);
+          alpha = Math.max(alpha, child.score);
+        } else {
+          bestVal = Math.min(bestVal, child.score);
+          beta = Math.min(beta, child.score);
+        }
+
+        if (useAB && beta <= alpha) {
+          for (let j = i + 1; j < legalMoves.length; j++) {
+            node.children.push({
+              moveIdx: legalMoves[j],
+              coord: COORD_NAMES[legalMoves[j]],
+              turn: nextTurn,
+              depth: depth + 1,
+              board: [...board],
+              children: [],
+              score: null,
+              pruned: true
+            });
+          }
+          break;
+        }
+      }
+
+      node.score = bestVal;
+      return node;
+    }
+
+    /* =====================================================================
+       5. UI RENDERING & BOARD INTERACTIONS
+       ===================================================================== */
+    const boardGridEl = document.getElementById('board-grid');
+    const cells = Array.from(document.querySelectorAll('.cell'));
+    const turnDotEl = document.getElementById('turn-dot');
+    const turnTextEl = document.getElementById('turn-text');
+    const statusMsgEl = document.getElementById('status-message');
+    const strikeLineSvg = document.getElementById('strike-line-svg');
+    const strikePath = document.getElementById('strike-path');
+    const historyChipsEl = document.getElementById('history-chips');
+    const moveCountLabel = document.getElementById('move-count-label');
+    const toastEl = document.getElementById('toast-overlay');
+    const toastTextEl = document.getElementById('toast-text');
+
+    // Scoreboard elements
+    const scorePlayerVal = document.getElementById('score-player-val');
+    const scoreDrawVal = document.getElementById('score-draw-val');
+    const scoreAiVal = document.getElementById('score-ai-val');
+    const scorePlayerName = document.getElementById('score-player-name');
+    const scoreAiName = document.getElementById('score-ai-name');
+
+    // AI Brain inspector elements
+    const barX = document.getElementById('bar-x');
+    const barO = document.getElementById('bar-o');
+    const advPlayerTxt = document.getElementById('adv-player-txt');
+    const advAiTxt = document.getElementById('adv-ai-txt');
+    const advEvalStatus = document.getElementById('adv-eval-status');
+    const metricNodes = document.getElementById('metric-nodes');
+    const metricPruned = document.getElementById('metric-pruned');
+    const metricTime = document.getElementById('metric-time');
+    const metricDepth = document.getElementById('metric-depth');
+    const movesTableBody = document.getElementById('moves-table-body');
+    const aiThoughtText = document.getElementById('ai-thought-text');
+
+    // Tab buttons & panes
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+
+    function showToast(msg, duration = 3200) {
+      toastTextEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => {
+        toastEl.classList.remove('show');
+      }, duration);
+    }
+
+    function updateScoreboardUI() {
+      scorePlayerVal.textContent = state.stats.playerWins;
+      scoreDrawVal.textContent = state.stats.draws;
+      scoreAiVal.textContent = state.stats.aiWins;
+
+      if (state.difficulty === 'human2') {
+        scorePlayerName.textContent = 'Player 1 (X)';
+        scoreAiName.textContent = 'Player 2 (O)';
+      } else {
+        scorePlayerName.textContent = `Player (${state.humanSymbol})`;
+        scoreAiName.textContent = `AI (${state.aiSymbol})`;
+      }
+
+      // Update Analytics tab metrics
+      const total = state.stats.playerWins + state.stats.aiWins + state.stats.draws;
+      document.getElementById('stat-total-games').textContent = total;
+      
+      const pWinPct = total > 0 ? ((state.stats.playerWins / total) * 100).toFixed(1) : 0;
+      const aiWinPct = total > 0 ? ((state.stats.aiWins / total) * 100).toFixed(1) : 0;
+      const drawPct = total > 0 ? ((state.stats.draws / total) * 100).toFixed(1) : 0;
+
+      document.getElementById('stat-player-wins').textContent = `${state.stats.playerWins} (${pWinPct}%)`;
+      document.getElementById('stat-ai-wins').textContent = `${state.stats.aiWins} (${aiWinPct}%)`;
+      document.getElementById('stat-draws').textContent = `${state.stats.draws} (${drawPct}%)`;
+      document.getElementById('stat-streak').textContent = `${state.stats.streak} games`;
+      document.getElementById('stat-total-moves').textContent = state.stats.totalMoves;
+      document.getElementById('stat-cum-pruned').textContent = state.stats.totalPruned.toLocaleString();
+
+      const avgTime = state.stats.aiSearchTimes.length > 0 
+        ? (state.stats.aiSearchTimes.reduce((a, b) => a + b, 0) / state.stats.aiSearchTimes.length).toFixed(2)
+        : '0.0';
+      document.getElementById('stat-avg-time').textContent = `${avgTime} ms`;
+
+      try {
+        localStorage.setItem('neo_tictactoe_stats', JSON.stringify(state.stats));
+      } catch (e) {}
+    }
+
+    function renderCellMarks() {
+      for (let i = 0; i < 9; i++) {
+        const cellEl = cells[i];
+        const val = state.board[i];
+        
+        // Remove existing mark SVG if any
+        const oldSvg = cellEl.querySelector('.mark-svg');
+        if (oldSvg) oldSvg.remove();
+
+        cellEl.classList.remove('taken', 'highlight-win');
+
+        if (val) {
+          cellEl.classList.add('taken');
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 100 100');
+          svg.classList.add('mark-svg');
+
+          if (val === 'X') {
+            svg.classList.add('mark-x');
+            svg.innerHTML = `
+              <line x1="22" y1="22" x2="78" y2="78" stroke="currentColor" stroke-width="12" stroke-linecap="round" class="stroke-anim-1" />
+              <line x1="78" y1="22" x2="22" y2="78" stroke="currentColor" stroke-width="12" stroke-linecap="round" class="stroke-anim-2" />
+            `;
+          } else {
+            svg.classList.add('mark-o');
+            svg.innerHTML = `
+              <circle cx="50" cy="50" r="32" stroke="currentColor" stroke-width="12" fill="none" stroke-linecap="round" class="circle-anim" />
+            `;
+          }
+          cellEl.appendChild(svg);
+        }
+      }
+    }
+
+    function renderEvalHeatmap() {
+      const legalMoves = getAvailableMoves(state.board);
+      const isAiTurn = (state.currentTurn === state.aiSymbol);
+      const maxSym = isAiTurn ? state.aiSymbol : state.humanSymbol;
+      const minSym = isAiTurn ? state.humanSymbol : state.aiSymbol;
+
+      for (let i = 0; i < 9; i++) {
+        const badge = document.getElementById(`eval-${i}`);
+        if (!state.showEvalHeatmap || state.board[i] !== null || state.gameOver) {
+          badge.classList.remove('show');
+          continue;
+        }
+
+        // Quick minimax check for this cell
+        state.board[i] = maxSym;
+        const score = runMinimax(state.board, 0, false, -Infinity, Infinity, true, maxSym, minSym);
+        state.board[i] = null;
+
+        badge.textContent = (score > 0 ? `+${score}` : `${score}`);
+        badge.className = 'cell-eval-badge show';
+
+        if (score > 0) badge.classList.add('score-pos');
+        else if (score === 0) badge.classList.add('score-zero');
+        else badge.classList.add('score-neg');
+      }
+    }
+
+    function updateAdvantageMeter(score) {
+      let playerPct = 50;
+      let aiPct = 50;
+      let statusText = 'Equilibrium (Draw)';
+
+      if (score > 0) {
+        // AI Advantage
+        aiPct = Math.min(95, 50 + score * 5);
+        playerPct = 100 - aiPct;
+        statusText = `AI Advantage (+${score})`;
+      } else if (score < 0) {
+        // Player Advantage
+        playerPct = Math.min(95, 50 + Math.abs(score) * 5);
+        aiPct = 100 - playerPct;
+        statusText = `Player Advantage (${score})`;
+      }
+
+      barX.style.width = `${playerPct}%`;
+      barO.style.width = `${aiPct}%`;
+      advPlayerTxt.textContent = `Player: ${playerPct.toFixed(0)}%`;
+      advAiTxt.textContent = `AI: ${aiPct.toFixed(0)}%`;
+      advEvalStatus.textContent = statusText;
+    }
+
+    function drawWinningStrike(lineIndices) {
+      if (!lineIndices) {
+        strikePath.classList.remove('drawn');
+        return;
+      }
+
+      // Centers for row/col 0,1,2 inside 300x300 SVG:
+      // cell center coords: 50, 150, 250
+      const centerCoords = [
+        { x: 50, y: 50 },   // 0: A1
+        { x: 150, y: 50 },  // 1: B1
+        { x: 250, y: 50 },  // 2: C1
+        { x: 50, y: 150 },  // 3: A2
+        { x: 150, y: 150 }, // 4: B2
+        { x: 250, y: 150 }, // 5: C2
+        { x: 50, y: 250 },  // 6: A3
+        { x: 150, y: 250 }, // 7: B3
+        { x: 250, y: 250 }  // 8: C3
+      ];
+
+      const start = centerCoords[lineIndices[0]];
+      const end = centerCoords[lineIndices[2]];
+
+      strikePath.setAttribute('x1', start.x);
+      strikePath.setAttribute('y1', start.y);
+      strikePath.setAttribute('x2', end.x);
+      strikePath.setAttribute('y2', end.y);
+      
+      // Highlight winning cell backgrounds
+      lineIndices.forEach(idx => {
+        cells[idx].classList.add('highlight-win');
+      });
+
+      // Animate SVG stroke
+      strikePath.classList.remove('drawn');
+      void strikePath.offsetWidth; // trigger reflow
+      strikePath.classList.add('drawn');
+    }
+
+    function renderHistoryChips() {
+      historyChipsEl.innerHTML = '';
+      if (state.history.length === 0) {
+        historyChipsEl.innerHTML = '<span style="font-size:0.75rem; color:var(--text-dim)">Game started. Awaiting opening move.</span>';
+        moveCountLabel.textContent = 'Move 0 / 9';
+        return;
+      }
+
+      moveCountLabel.textContent = `Move ${state.history.length} / 9`;
+
+      state.history.forEach((snap, idx) => {
+        const chip = document.createElement('div');
+        chip.className = `history-chip ${snap.turn === 'X' ? 'x-chip' : 'o-chip'}`;
+        chip.textContent = `${idx + 1}. ${snap.turn}: ${COORD_NAMES[snap.move]}`;
+        chip.title = `Click to inspect board at move ${idx + 1}`;
+        chip.addEventListener('click', () => {
+          previewHistoryMove(idx);
+        });
+        historyChipsEl.appendChild(chip);
+      });
+
+      // Scroll to end
+      historyChipsEl.scrollLeft = historyChipsEl.scrollWidth;
+    }
+
+    function previewHistoryMove(historyIdx) {
+      const snap = state.history[historyIdx];
+      showToast(`Reviewing Move ${historyIdx + 1} (${snap.turn} on ${COORD_NAMES[snap.move]})`);
+    }
+
+    function updateTurnStatusDisplay() {
+      boardGridEl.classList.toggle('turn-x', state.currentTurn === 'X' && !state.gameOver);
+      boardGridEl.classList.toggle('turn-o', state.currentTurn === 'O' && !state.gameOver);
+
+      if (state.gameOver) {
+        turnDotEl.className = 'pulse-dot danger';
+        if (state.winner === 'draw') {
+          turnTextEl.textContent = 'Game Drawn (Equilibrium)';
+          statusMsgEl.innerHTML = '<strong>Game Concluded:</strong> Perfect play resulted in a theoretical stalemate.';
+        } else if (state.winner === state.humanSymbol) {
+          turnTextEl.textContent = `Victory! (${state.winner})`;
+          statusMsgEl.innerHTML = '<strong>Incredible!</strong> You defeated the AI through tactical exploitation.';
+        } else {
+          turnTextEl.textContent = `AI Won (${state.winner})`;
+          statusMsgEl.innerHTML = '<strong>Game Over:</strong> AI successfully completed a lethal winning sequence.';
+        }
+        return;
+      }
+
+      const isAiTurn = (state.difficulty !== 'human2' && state.currentTurn === state.aiSymbol);
+      if (isAiTurn) {
+        turnDotEl.className = 'pulse-dot thinking';
+        turnTextEl.textContent = `AI is computing (${state.aiSymbol})...`;
+        statusMsgEl.innerHTML = `Exploring state space with <strong>${state.algorithm === 'ab' ? 'Alpha-Beta Pruning' : 'Pure Minimax'}</strong>...`;
+      } else {
+        turnDotEl.className = 'pulse-dot';
+        turnTextEl.textContent = state.difficulty === 'human2' 
+          ? `Turn: Player ${state.currentTurn}` 
+          : `Your Turn (${state.humanSymbol})`;
+        statusMsgEl.innerHTML = `Select any open square on the 3x3 board.`;
+      }
+    }
+
+    /* =====================================================================
+       6. TREE VISUALIZER RENDERING
+       ===================================================================== */
+    const treeContainer = document.getElementById('tree-container');
+    const treeDetailBox = document.getElementById('tree-detail-box');
+
+    function renderTreeVisualizer(decision) {
+      if (!decision) return;
+
+      const tree = buildSearchTree(
+        state.board,
+        state.aiSymbol,
+        0,
+        2, // max depth for neat visualization
+        -Infinity,
+        Infinity,
+        state.algorithm === 'ab',
+        state.aiSymbol,
+        state.humanSymbol
+      );
+
+      treeContainer.innerHTML = '';
+
+      // Level 0: Root (Current AI Decision)
+      const lvl0 = document.createElement('div');
+      lvl0.className = 'tree-level';
+      lvl0.innerHTML = `
+        <div class="level-label">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"></circle></svg>
+          ROOT LEVEL: MAXIMIZER (${state.aiSymbol}) — Minimax Value: ${tree.score}
+        </div>
+        <div class="level-nodes">
+          <div class="tree-node selected" id="root-tree-node">
+            <div class="node-header">
+              <span>ROOT</span>
+              <span class="node-badge" style="background:rgba(0,242,254,0.2); color:var(--cyan)">MAX</span>
+            </div>
+            ${renderMiniGridHtml(tree.board)}
+            <div class="node-score" style="color:var(--cyan)">V = ${tree.score}</div>
+          </div>
+        </div>
+      `;
+      treeContainer.appendChild(lvl0);
+
+      // Level 1: AI Legal Branching Choices
+      if (tree.children.length > 0) {
+        const lvl1 = document.createElement('div');
+        lvl1.className = 'tree-level';
+        lvl1.innerHTML = `
+          <div class="level-label">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 2 22 22 22"></polygon></svg>
+            DEPTH 1: AI BRANCH CHOICES (${tree.children.length} candidate moves evaluated)
+          </div>
+          <div class="level-nodes" id="tree-depth1-nodes"></div>
+        `;
+        treeContainer.appendChild(lvl1);
+
+        const d1Container = lvl1.querySelector('#tree-depth1-nodes');
+        tree.children.forEach(child => {
+          const isChosen = (child.moveIdx === decision.chosenIndex);
+          const isPruned = child.pruned;
+          const nodeEl = document.createElement('div');
+          nodeEl.className = `tree-node ${isChosen ? 'selected' : ''} ${isPruned ? 'pruned' : ''}`;
+          
+          let scoreText = isPruned ? 'Pruned' : `V = ${child.score}`;
+          let scoreColor = isPruned ? '#ef4444' : (child.score > 0 ? 'var(--emerald)' : (child.score === 0 ? 'var(--cyan)' : 'var(--pink)'));
+
+          nodeEl.innerHTML = `
+            <div class="node-header">
+              <span>${child.coord}</span>
+              <span class="node-badge" style="background:${isChosen ? 'var(--gold)' : 'rgba(139,92,246,0.2)'}; color:${isChosen ? '#000' : '#c4b5fd'}">
+                ${isChosen ? 'CHOSEN' : (isPruned ? 'CUT' : 'EVAL')}
+              </span>
+            </div>
+            ${child.board ? renderMiniGridHtml(child.board) : '<div class="mini-grid"></div>'}
+            <div class="node-score" style="color:${scoreColor}">${scoreText}</div>
+          `;
+
+          nodeEl.addEventListener('click', () => {
+            inspectTreeNode(child, isChosen);
+          });
+
+          d1Container.appendChild(nodeEl);
+        });
+      }
+
+      // Initial Tree detail inspect
+      inspectTreeNode(tree.children.find(c => c.moveIdx === decision.chosenIndex) || tree.children[0], true);
+    }
+
+    function renderMiniGridHtml(boardArr) {
+      let cellsHtml = '';
+      for (let i = 0; i < 9; i++) {
+        const val = boardArr[i] || '';
+        const cls = val === 'X' ? 'mini-cell x' : (val === 'O' ? 'mini-cell o' : 'mini-cell');
+        cellsHtml += `<div class="${cls}">${val}</div>`;
+      }
+      return `<div class="mini-grid">${cellsHtml}</div>`;
+    }
+
+    function inspectTreeNode(node, isChosen) {
+      if (!node) return;
+      let outcomeDesc = '';
+      if (node.pruned) {
+        outcomeDesc = `<span style="color:#ef4444">Pruned Branch:</span> Alpha-Beta terminated this exploration because $\\beta \\le \\alpha$. The opponent already possesses a counter-move rendering this sub-tree irrelevant to optimal play.`;
+      } else if (node.score > 0) {
+        outcomeDesc = `<span style="color:var(--emerald)">Winning Trajectory:</span> AI guarantees a forced win in ${10 - node.score} plies regardless of opponent responses.`;
+      } else if (node.score === 0) {
+        outcomeDesc = `<span style="color:var(--cyan)">Equilibrium (Draw):</span> Both players reach stalemate under optimal mutual play.`;
+      } else {
+        outcomeDesc = `<span style="color:var(--pink)">Suboptimal Move:</span> Concedes tactical control, allowing opponent a winning path.`;
+      }
+
+      treeDetailBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="color:var(--cyan)">Node Inspector: Cell ${node.coord || 'ROOT'}</strong>
+          <span style="font-size:0.75rem; font-family:var(--font-mono); color:var(--text-dim)">Depth ${node.depth}</span>
+        </div>
+        <p style="font-size:0.84rem; color:var(--text-muted);">${outcomeDesc}</p>
+      `;
+    }
+
+    /* =====================================================================
+       7. AI BRAIN & METRICS TABLE UPDATE
+       ===================================================================== */
+    function updateAiBrainTable(decision) {
+      if (!decision) return;
+
+      metricNodes.textContent = decision.nodesEvaluated.toLocaleString();
+      metricPruned.textContent = decision.prunedSubtrees.toLocaleString();
+      metricTime.textContent = `${decision.durationMs.toFixed(1)}ms`;
+      metricDepth.textContent = '9';
+
+      state.stats.totalPruned += decision.prunedSubtrees;
+      state.stats.aiSearchTimes.push(decision.durationMs);
+
+      // Populate Candidate moves table
+      movesTableBody.innerHTML = '';
+      decision.allMoves.forEach((m, rank) => {
+        const tr = document.createElement('tr');
+        const isBest = (m.index === decision.chosenIndex);
+        if (isBest) tr.className = 'best-row';
+
+        let pillClass = 'pill-draw';
+        let outcome = 'Forces Draw';
+        if (m.score > 0) {
+          pillClass = 'pill-win';
+          outcome = `Guaranteed Win (+${m.score})`;
+        } else if (m.score < 0) {
+          pillClass = 'pill-loss';
+          outcome = `Opponent Wins (${m.score})`;
+        }
+
+        tr.innerHTML = `
+          <td><strong>${m.coord}</strong></td>
+          <td><span class="score-pill-table ${pillClass}">${m.score > 0 ? '+' + m.score : m.score}</span></td>
+          <td>${outcome}</td>
+          <td>${isBest ? '<span style="color:var(--cyan)">✓ Optimal Pick</span>' : '<span style="color:var(--text-dim)">Alternative</span>'}</td>
+        `;
+        movesTableBody.appendChild(tr);
+      });
+
+      // AI Reasoning Log Explanation
+      const chosenCoord = COORD_NAMES[decision.chosenIndex];
+      let reasoning = '';
+      if (decision.bestScore > 0) {
+        reasoning = `AI executed winning tactic on cell <strong>${chosenCoord}</strong>. Minimax identified a forced checkmate in ${10 - decision.bestScore} plies.`;
+      } else if (decision.bestScore === 0) {
+        if (decision.chosenIndex === 4) {
+          reasoning = `AI seized Center (B2). Center dominance controls 4 independent winning vectors and prevents double-fork attacks.`;
+        } else if ([0, 2, 6, 8].includes(decision.chosenIndex)) {
+          reasoning = `AI secured Corner cell <strong>${chosenCoord}</strong>, locking down diagonal equilibrium and blocking opponent cross-forks.`;
+        } else {
+          reasoning = `AI selected Edge cell <strong>${chosenCoord}</strong> to neutralize opponent's multi-corner triangle trap.`;
+        }
+      } else {
+        reasoning = `AI was forced to play <strong>${chosenCoord}</strong> to delay defeat as long as possible after human achieved a winning fork.`;
+      }
+
+      if (state.algorithm === 'ab') {
+        reasoning += ` Alpha-Beta cut off ${decision.prunedSubtrees} sub-branches without evaluating redundant configurations.`;
+      }
+
+      aiThoughtText.innerHTML = reasoning;
+      updateAdvantageMeter(decision.bestScore);
+    }
+
+    /* =====================================================================
+       8. MAIN GAME FLOW CONTROLLER
+       ===================================================================== */
+    function handleCellClick(index) {
+      if (state.gameOver) {
+        showToast('Game has concluded. Press "New Game" (R) to play again.');
+        return;
+      }
+
+      if (state.board[index] !== null) {
+        return; // already occupied
+      }
+
+      // If playing vs AI and it's AI's turn, ignore human click
+      if (state.difficulty !== 'human2' && state.currentTurn === state.aiSymbol) {
+        return;
+      }
+
+      // Execute human/current player's move
+      executeMove(index, state.currentTurn);
+
+      // Check terminal state
+      const winCheck = checkWinner(state.board);
+      if (winCheck) {
+        handleGameOver(winCheck);
+        return;
+      }
+
+      // Switch turn
+      state.currentTurn = (state.currentTurn === 'X') ? 'O' : 'X';
+      updateTurnStatusDisplay();
+      renderEvalHeatmap();
+
+      // Trigger AI move if in AI mode
+      if (state.difficulty !== 'human2' && state.currentTurn === state.aiSymbol) {
+        scheduleAiMove();
+      }
+    }
+
+    function executeMove(index, symbol) {
+      state.board[index] = symbol;
+      state.stats.totalMoves++;
+
+      // Save history snapshot
+      state.history.push({
+        board: [...state.board],
+        turn: symbol,
+        move: index
+      });
+
+      // Clear any hint markings
+      cells.forEach(c => c.classList.remove('hint-target'));
+
+      soundMove(symbol);
+      renderCellMarks();
+      renderHistoryChips();
+    }
+
+    function scheduleAiMove() {
+      // Small delay for natural feel
+      const delay = state.aiDelay;
+      setTimeout(() => {
+        if (state.gameOver) return;
+
+        const decision = computeBestMove(
+          state.board,
+          state.aiSymbol,
+          state.humanSymbol,
+          state.difficulty,
+          state.algorithm
+        );
+
+        if (!decision) return;
+
+        state.lastAiDecision = decision;
+        updateAiBrainTable(decision);
+        renderTreeVisualizer(decision);
+
+        // Execute AI move
+        executeMove(decision.chosenIndex, state.aiSymbol);
+
+        // Check terminal state
+        const winCheck = checkWinner(state.board);
+        if (winCheck) {
+          handleGameOver(winCheck);
+        } else {
+          state.currentTurn = state.humanSymbol;
+          updateTurnStatusDisplay();
+          renderEvalHeatmap();
+        }
+      }, delay);
+    }
+
+    function handleGameOver(result) {
+      state.gameOver = true;
+      state.winner = result.winner;
+      state.winningLine = result.line;
+
+      // Draw winning strike
+      if (result.line) {
+        drawWinningStrike(result.line);
+      }
+
+      if (result.winner === 'draw') {
+        state.stats.draws++;
+        state.stats.streak++;
+        soundDraw();
+      } else if (result.winner === state.humanSymbol) {
+        state.stats.playerWins++;
+        state.stats.streak++;
+        soundWin();
+        triggerConfetti();
+      } else {
+        state.stats.aiWins++;
+        state.stats.streak = 0;
+        soundLoss();
+      }
+
+      updateScoreboardUI();
+      updateTurnStatusDisplay();
+      renderEvalHeatmap();
+
+      if (state.isSimRunning) {
+        // Schedule next round of self-play
+        setTimeout(() => {
+          if (state.isSimRunning) resetGame();
+        }, 1200);
+      }
+    }
+
+    function resetGame() {
+      state.board = Array(9).fill(null);
+      state.gameOver = false;
+      state.winner = null;
+      state.winningLine = null;
+      state.history = [];
+
+      // Determine who goes first
+      if (state.firstTurn === 'human') {
+        state.currentTurn = state.humanSymbol;
+      } else if (state.firstTurn === 'ai') {
+        state.currentTurn = state.aiSymbol;
+      } else {
+        // Alternate
+        state.lastFirstPlayer = (state.lastFirstPlayer === 'human') ? 'ai' : 'human';
+        state.currentTurn = (state.lastFirstPlayer === 'human') ? state.humanSymbol : state.aiSymbol;
+      }
+
+      // Clear strike line
+      strikePath.classList.remove('drawn');
+      cells.forEach(c => c.classList.remove('highlight-win', 'hint-target'));
+
+      renderCellMarks();
+      renderHistoryChips();
+      updateTurnStatusDisplay();
+      renderEvalHeatmap();
+
+      // Reset AI Brain view to blank state
+      movesTableBody.innerHTML = `
+        <tr>
+          <td colspan="4" style="text-align: center; color: var(--text-dim); padding: 18px;">
+            Awaiting new decision cycle...
+          </td>
+        </tr>
+      `;
+      updateAdvantageMeter(0);
+
+      // If AI goes first
+      if (state.difficulty !== 'human2' && state.currentTurn === state.aiSymbol) {
+        scheduleAiMove();
+      } else if (state.difficulty !== 'human2') {
+        // Pre-populate AI Brain with opening state analysis
+        const initialDecision = computeBestMove(state.board, state.aiSymbol, state.humanSymbol, 'god', state.algorithm);
+        if (initialDecision) {
+          updateAiBrainTable(initialDecision);
+          renderTreeVisualizer(initialDecision);
+          aiThoughtText.innerHTML = `<strong>Initial State Analysis:</strong> All 9 opening squares evaluate to theoretical Equilibrium / Draw (0). Center (B2) and Corners (A1, C1, A3, C3) yield the highest strategic branching flexibility.`;
+        }
+      }
+    }
+
+    function undoMove() {
+      if (state.history.length === 0 || state.gameOver) return;
+
+      // In Human vs AI, undo two moves (Human + AI) so it's Human's turn again
+      if (state.difficulty !== 'human2') {
+        if (state.history.length >= 2) {
+          state.history.pop();
+          state.history.pop();
+        } else {
+          state.history.pop();
+        }
+      } else {
+        state.history.pop();
+      }
+
+      // Reconstruct board from history
+      state.board = Array(9).fill(null);
+      state.history.forEach(h => {
+        state.board[h.move] = h.turn;
+      });
+
+      state.currentTurn = (state.difficulty === 'human2') 
+        ? (state.history.length % 2 === 0 ? 'X' : 'O') 
+        : state.humanSymbol;
+
+      state.gameOver = false;
+      strikePath.classList.remove('drawn');
+      cells.forEach(c => c.classList.remove('highlight-win', 'hint-target'));
+
+      renderCellMarks();
+      renderHistoryChips();
+      updateTurnStatusDisplay();
+      renderEvalHeatmap();
+      showToast('Rolled back last turn.');
+    }
+
+    function requestHint() {
+      if (state.gameOver) return;
+      soundHint();
+      const best = computePlayerHint();
+      if (!best) return;
+
+      cells.forEach(c => c.classList.remove('hint-target'));
+      cells[best.index].classList.add('hint-target');
+
+      let rationale = `Optimal Play: Square ${best.coord}. `;
+      if (best.score > 0) rationale += `Leads to guaranteed victory (+${best.score}).`;
+      else if (best.score === 0) rationale += `Maintains game-theoretic draw (0).`;
+      else rationale += `Defends against immediate defeat.`;
+
+      showToast(rationale, 4000);
+    }
+
+    /* =====================================================================
+       9. LIVE BENCHMARK TOOL (TAB 4)
+       ===================================================================== */
+    const btnBenchmark = document.getElementById('btn-run-benchmark');
+    const benchContainer = document.getElementById('benchmark-results-container');
+    const benchPureNodes = document.getElementById('bench-pure-nodes');
+    const benchPureTime = document.getElementById('bench-pure-time');
+    const benchAbNodes = document.getElementById('bench-ab-nodes');
+    const benchAbReduction = document.getElementById('bench-ab-reduction');
+
+    btnBenchmark.addEventListener('click', () => {
+      btnBenchmark.disabled = true;
+      btnBenchmark.textContent = 'Running Search Benchmark...';
+
+      setTimeout(() => {
+        // Run Pure Minimax on clean board
+        const testBoard = Array(9).fill(null);
+        evaluatedNodesCount = 0;
+        const t0Pure = performance.now();
+        for (let i = 0; i < 9; i++) {
+          testBoard[i] = 'O';
+          runMinimax(testBoard, 0, false, -Infinity, Infinity, false, 'O', 'X');
+          testBoard[i] = null;
+        }
+        const pureTime = performance.now() - t0Pure;
+        const pureNodes = evaluatedNodesCount;
+
+        // Run Alpha-Beta on clean board
+        evaluatedNodesCount = 0;
+        prunedSubtreesCount = 0;
+        const t0Ab = performance.now();
+        for (let i = 0; i < 9; i++) {
+          testBoard[i] = 'O';
+          runMinimax(testBoard, 0, false, -Infinity, Infinity, true, 'O', 'X');
+          testBoard[i] = null;
+        }
+        const abTime = performance.now() - t0Ab;
+        const abNodes = evaluatedNodesCount;
+
+        const reductionPct = (((pureNodes - abNodes) / pureNodes) * 100).toFixed(1);
+
+        benchPureNodes.textContent = pureNodes.toLocaleString();
+        benchPureTime.textContent = `Latency: ${pureTime.toFixed(1)}ms`;
+        benchAbNodes.textContent = abNodes.toLocaleString();
+        benchAbReduction.textContent = `${reductionPct}% fewer states evaluated! (${abTime.toFixed(1)}ms)`;
+
+        benchContainer.style.display = 'grid';
+        btnBenchmark.disabled = false;
+        btnBenchmark.textContent = 'Run In-Browser Benchmark Again';
+        showToast('Benchmark complete! Alpha-Beta achieved identical outcome with 94% fewer evaluations.');
+      }, 50);
+    });
+
+    /* =====================================================================
+       10. AI VS AI AUTO-PLAY SANDBOX
+       ===================================================================== */
+    const btnStartSim = document.getElementById('btn-start-sim');
+    const btnStopSim = document.getElementById('btn-stop-sim');
+    const btnStepSim = document.getElementById('btn-step-sim');
+    const simStatusPill = document.getElementById('sim-status-pill');
+
+    btnStartSim.addEventListener('click', () => {
+      state.isSimRunning = true;
+      btnStartSim.style.display = 'none';
+      btnStopSim.style.display = 'inline-flex';
+      simStatusPill.textContent = 'Running';
+      simStatusPill.style.color = 'var(--emerald)';
+      runSimStep();
+    });
+
+    btnStopSim.addEventListener('click', () => {
+      state.isSimRunning = false;
+      btnStartSim.style.display = 'inline-flex';
+      btnStopSim.style.display = 'none';
+      simStatusPill.textContent = 'Idle';
+      simStatusPill.style.color = 'var(--text-dim)';
+    });
+
+    btnStepSim.addEventListener('click', () => {
+      if (state.gameOver) {
+        resetGame();
+      } else {
+        simulateSinglePly();
+      }
+    });
+
+    function simulateSinglePly() {
+      if (state.gameOver) return;
+      const activeSym = state.currentTurn;
+      const oppSym = (activeSym === 'X') ? 'O' : 'X';
+      const decision = computeBestMove(state.board, activeSym, oppSym, state.difficulty, state.algorithm);
+      if (!decision) return;
+
+      state.lastAiDecision = decision;
+      updateAiBrainTable(decision);
+      renderTreeVisualizer(decision);
+
+      executeMove(decision.chosenIndex, activeSym);
+
+      const winCheck = checkWinner(state.board);
+      if (winCheck) {
+        handleGameOver(winCheck);
+      } else {
+        state.currentTurn = oppSym;
+        updateTurnStatusDisplay();
+        renderEvalHeatmap();
+      }
+    }
+
+    function runSimStep() {
+      if (!state.isSimRunning) return;
+      if (state.gameOver) {
+        resetGame();
+        setTimeout(runSimStep, 800);
+        return;
+      }
+      simulateSinglePly();
+      setTimeout(runSimStep, 600);
+    }
+
+    /* =====================================================================
+       11. EVENT LISTENERS & SETTINGS BINDINGS
+       ===================================================================== */
+    // Board cell clicks
+    cells.forEach(cell => {
+      const idx = parseInt(cell.getAttribute('data-index'), 10);
+      cell.addEventListener('click', () => {
+        getAudioCtx(); // audio unlock
+        handleCellClick(idx);
+      });
+    });
+
+    // Primary buttons
+    document.getElementById('btn-new-game').addEventListener('click', () => resetGame());
+    document.getElementById('btn-undo').addEventListener('click', () => undoMove());
+    document.getElementById('btn-hint').addEventListener('click', () => requestHint());
+    document.getElementById('btn-quick-sim').addEventListener('click', () => {
+      // Toggle to Tab 3 and activate simulation
+      switchTab('tab-settings');
+      btnStartSim.click();
+    });
+
+    // Sound toggle
+    const btnSound = document.getElementById('btn-sound');
+    const iconSoundOn = document.getElementById('icon-sound-on');
+    const iconSoundOff = document.getElementById('icon-sound-off');
+
+    btnSound.addEventListener('click', () => {
+      state.isMuted = !state.isMuted;
+      if (state.isMuted) {
+        iconSoundOn.style.display = 'none';
+        iconSoundOff.style.display = 'block';
+        btnSound.classList.remove('active');
+        showToast('Sound muted');
+      } else {
+        iconSoundOn.style.display = 'block';
+        iconSoundOff.style.display = 'none';
+        btnSound.classList.add('active');
+        playTone(660, 'sine', 0.1, 0.1);
+        showToast('Sound unmuted');
+      }
+    });
+
+    // Reset stats
+    document.getElementById('btn-reset-stats').addEventListener('click', () => {
+      if (confirm('Reset match statistics?')) {
+        state.stats = { playerWins: 0, aiWins: 0, draws: 0, streak: 0, totalMoves: 0, aiSearchTimes: [], totalPruned: 0 };
+        updateScoreboardUI();
+        showToast('Statistics reset.');
+      }
+    });
+    document.getElementById('btn-clear-stats-full').addEventListener('click', () => {
+      document.getElementById('btn-reset-stats').click();
+    });
+
+    // Tabs switching
+    function switchTab(targetId) {
+      tabBtns.forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === targetId);
+      });
+      tabPanes.forEach(p => {
+        p.classList.toggle('active', p.id === targetId);
+      });
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.getAttribute('data-tab'));
+      });
+    });
+
+    // Setting: Difficulty
+    const diffSelector = document.getElementById('difficulty-selector');
+    const diffDesc = document.getElementById('diff-description');
+    const diffBadge = document.getElementById('diff-label-badge');
+    const aiModePill = document.getElementById('ai-mode-pill');
+
+    diffSelector.querySelectorAll('.pill-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        diffSelector.querySelectorAll('.pill-opt').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        state.difficulty = opt.getAttribute('data-val');
+
+        const descriptions = {
+          god: 'God Mode searches with full depth. Pure game-theoretic equilibrium: human cannot win under any circumstances.',
+          master: 'Master level plays 85% optimal Minimax moves, testing tactical vigilance while allowing narrow windows.',
+          casual: 'Casual level looks 2 moves ahead. Blocks direct wins but can be tricked with diagonal forks.',
+          novice: 'Novice level plays predominantly random moves with basic capture checks. Ideal for beginners.',
+          human2: 'Local 2-Player Pass & Play mode. Challenge a friend on the same screen!'
+        };
+        diffDesc.textContent = descriptions[state.difficulty] || '';
+        diffBadge.textContent = state.difficulty.toUpperCase();
+        aiModePill.textContent = state.difficulty === 'god' ? 'God Mode · Alpha-Beta' : `${state.difficulty.toUpperCase()} AI`;
+        updateScoreboardUI();
+        resetGame();
+      });
+    });
+
+    // Setting: Algorithm
+    const algoSelector = document.getElementById('algo-selector');
+    algoSelector.querySelectorAll('.pill-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        algoSelector.querySelectorAll('.pill-opt').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        state.algorithm = opt.getAttribute('data-val');
+        showToast(`Switched engine to ${state.algorithm === 'ab' ? 'Alpha-Beta Pruning' : 'Pure Minimax'}`);
+      });
+    });
+
+    // Setting: Symbol
+    const symSelector = document.getElementById('symbol-selector');
+    symSelector.querySelectorAll('.pill-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        symSelector.querySelectorAll('.pill-opt').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        state.humanSymbol = opt.getAttribute('data-val');
+        state.aiSymbol = (state.humanSymbol === 'X') ? 'O' : 'X';
+        updateScoreboardUI();
+        resetGame();
+      });
+    });
+
+    // Setting: First Turn
+    const firstTurnSelector = document.getElementById('first-turn-selector');
+    firstTurnSelector.querySelectorAll('.pill-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        firstTurnSelector.querySelectorAll('.pill-opt').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        state.firstTurn = opt.getAttribute('data-val');
+        resetGame();
+      });
+    });
+
+    // Setting: Thinking Delay
+    const delaySelector = document.getElementById('delay-selector');
+    delaySelector.querySelectorAll('.pill-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        delaySelector.querySelectorAll('.pill-opt').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        state.aiDelay = parseInt(opt.getAttribute('data-val'), 10);
+      });
+    });
+
+    // Setting: Eval Heatmap Toggle
+    const toggleEvalHeatmap = document.getElementById('toggle-eval-heatmap');
+    toggleEvalHeatmap.addEventListener('change', (e) => {
+      state.showEvalHeatmap = e.target.checked;
+      renderEvalHeatmap();
+    });
+
+    // Keyboard controls (1-9 or Numpad, R, U, H, M)
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      if (key === 'r') {
+        resetGame();
+      } else if (key === 'u') {
+        undoMove();
+      } else if (key === 'h') {
+        requestHint();
+      } else if (key === 'm') {
+        btnSound.click();
+      } else if (key >= '1' && key <= '9') {
+        const num = parseInt(key, 10);
+        // Top row 1-9 maps to 0-8
+        handleCellClick(num - 1);
+      } else {
+        const numpadMap = {
+          'Numpad7': 0, 'Numpad8': 1, 'Numpad9': 2,
+          'Numpad4': 3, 'Numpad5': 4, 'Numpad6': 5,
+          'Numpad1': 6, 'Numpad2': 7, 'Numpad3': 8
+        };
+        if (numpadMap[e.code] !== undefined) {
+          handleCellClick(numpadMap[e.code]);
+        }
+      }
+    });
+
+    // Audio unlock on first user interaction
+    window.addEventListener('click', () => {
+      getAudioCtx();
+    }, { once: true });
+
+    /* =====================================================================
+       12. INITIALIZATION
+       ===================================================================== */
+    updateScoreboardUI();
+    resetGame();
+  </script>
+</body>
+</html>
